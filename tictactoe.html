@@ -249,6 +249,32 @@
       margin-top: 14px;
       font-family: 'Georgia', serif;
     }
+
+    .btn-link {
+      padding: 10px 28px;
+      font-size: 15px;
+      border: 2px solid #7f8c8d;
+      border-radius: 3px;
+      background: #fefcf5;
+      color: #2c3e50;
+      text-decoration: none;
+      font-family: 'Georgia', serif;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+      transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s;
+    }
+
+    .btn-link:hover {
+      background: #eaf3fb;
+      border-color: #2980b9;
+      color: #2980b9;
+      transform: translateY(-1px);
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.12);
+    }
+
+    .btn-link:active {
+      transform: translateY(0);
+      box-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+    }
   </style>
 </head>
 <body>
@@ -282,24 +308,24 @@
     </div>
   </div>
 
-  <div class="status" id="status">Ход: ✕</div>
+  <div class="status" id="status" aria-live="polite">Ход: ✕</div>
 
-  <div class="board" id="board">
-    <div class="cell" data-i="0"></div>
-    <div class="cell" data-i="1"></div>
-    <div class="cell" data-i="2"></div>
-    <div class="cell" data-i="3"></div>
-    <div class="cell" data-i="4"></div>
-    <div class="cell" data-i="5"></div>
-    <div class="cell" data-i="6"></div>
-    <div class="cell" data-i="7"></div>
-    <div class="cell" data-i="8"></div>
+  <div class="board" id="board" role="grid" aria-label="Игровое поле">
+    <div class="cell" data-i="0" role="button" tabindex="0" aria-label="Клетка 1"></div>
+    <div class="cell" data-i="1" role="button" tabindex="0" aria-label="Клетка 2"></div>
+    <div class="cell" data-i="2" role="button" tabindex="0" aria-label="Клетка 3"></div>
+    <div class="cell" data-i="3" role="button" tabindex="0" aria-label="Клетка 4"></div>
+    <div class="cell" data-i="4" role="button" tabindex="0" aria-label="Клетка 5"></div>
+    <div class="cell" data-i="5" role="button" tabindex="0" aria-label="Клетка 6"></div>
+    <div class="cell" data-i="6" role="button" tabindex="0" aria-label="Клетка 7"></div>
+    <div class="cell" data-i="7" role="button" tabindex="0" aria-label="Клетка 8"></div>
+    <div class="cell" data-i="8" role="button" tabindex="0" aria-label="Клетка 9"></div>
   </div>
 
   <div class="controls">
     <button id="restart">Новая игра</button>
     <button id="toggle-mode">Против ИИ: Вкл</button>
-    <a href="about.html" style="padding:10px 28px;font-size:15px;border:2px solid #7f8c8d;border-radius:3px;background:#fefcf5;color:#2c3e50;text-decoration:none;font-family:'Georgia',serif;box-shadow:2px 2px 0 rgba(0,0,0,0.1);transition:all 0.15s;" onmouseover="this.style.borderColor='#2980b9';this.style.color='#2980b9';this.style.background='#eaf3fb'" onmouseout="this.style.borderColor='#7f8c8d';this.style.color='#2c3e50';this.style.background='#fefcf5'">О игре</a>
+    <a href="about.html" class="btn-link">О игре</a>
   </div>
 
   <div class="mode-label" id="mode-label">Режим: игрок vs ИИ</div>
@@ -323,6 +349,7 @@
   let gameOver = false;
   let vsAI = true;
   let scores = { x: 0, o: 0, draw: 0 };
+  let aiTimer = null;
 
   function render() {
     cells.forEach((cell, i) => {
@@ -404,30 +431,39 @@
     return null;
   }
 
+  function handleCellAction(cell) {
+    const i = +cell.dataset.i;
+    if (gameOver || board[i]) return;
+    if (vsAI && current === 'o') return;
+
+    board[i] = current;
+    render();
+
+    const result = checkWinner();
+    if (result) { handleResult(result); return; }
+
+    if (vsAI) {
+      current = 'o';
+      statusEl.textContent = 'Ход ИИ...';
+      aiTimer = setTimeout(aiMove, 300);
+    } else {
+      current = current === 'x' ? 'o' : 'x';
+      statusEl.textContent = `Ход: ${current === 'x' ? '✕' : '○'}`;
+    }
+  }
+
   cells.forEach(cell => {
-    cell.addEventListener('click', () => {
-      const i = +cell.dataset.i;
-      if (gameOver || board[i]) return;
-      if (vsAI && current === 'o') return;
-
-      board[i] = current;
-      render();
-
-      const result = checkWinner();
-      if (result) { handleResult(result); return; }
-
-      if (vsAI) {
-        current = 'o';
-        statusEl.textContent = 'Ход ИИ...';
-        setTimeout(aiMove, 300);
-      } else {
-        current = current === 'x' ? 'o' : 'x';
-        statusEl.textContent = `Ход: ${current === 'x' ? '✕' : '○'}`;
+    cell.addEventListener('click', () => handleCellAction(cell));
+    cell.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleCellAction(cell);
       }
     });
   });
 
   restartBtn.addEventListener('click', () => {
+    clearTimeout(aiTimer);
     board = Array(9).fill(null);
     current = 'x';
     gameOver = false;
@@ -436,6 +472,7 @@
   });
 
   toggleBtn.addEventListener('click', () => {
+    clearTimeout(aiTimer);
     vsAI = !vsAI;
     toggleBtn.textContent = `Против ИИ: ${vsAI ? 'Вкл' : 'Выкл'}`;
     modeLabel.textContent = `Режим: ${vsAI ? 'игрок vs ИИ' : 'два игрока'}`;
