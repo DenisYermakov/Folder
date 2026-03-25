@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Крестики-нолики</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+
+      /* Фон — тетрадный лист в линейку */
+      background-color: #f5f0e8;
+      background-image:
+        /* Красная вертикальная линия (поле) */
+        linear-gradient(to right, transparent 59px, #f4a9a8 59px, #f4a9a8 61px, transparent 61px),
+        /* Горизонтальные синие линии */
+        linear-gradient(to bottom, transparent 31px, #b8d4f0 31px, #b8d4f0 32px, transparent 32px);
+      background-size: 100% 32px;
+    }
+
+    .page {
+      position: relative;
+      width: 520px;
+      padding: 40px 40px 50px 80px;
+      background-color: #fefcf5;
+      border-radius: 4px;
+      box-shadow:
+        2px 2px 8px rgba(0,0,0,0.15),
+        -1px 0 4px rgba(0,0,0,0.05);
+
+      /* Линии на самой странице */
+      background-image:
+        linear-gradient(to right, transparent 59px, #f4a9a8 59px, #f4a9a8 61px, transparent 61px),
+        linear-gradient(to bottom, transparent 31px, #b8d4f0 31px, #b8d4f0 32px, transparent 32px);
+      background-size: 100% 32px;
+
+      /* Дырки под кольца */
+    }
+
+    /* Дырки для кольцевого блокнота */
+    .page::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 60px;
+      height: 100%;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 38px,
+        #fefcf5 38px,
+        #fefcf5 54px,
+        transparent 54px,
+        transparent 64px
+      );
+      pointer-events: none;
+    }
+
+    /* Отверстия */
+    .holes {
+      position: absolute;
+      top: 0;
+      left: 20px;
+      width: 20px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hole {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f5f0e8;
+      border: 1px solid #d0c8b8;
+      box-shadow: inset 1px 1px 3px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 26px;
+      color: #2c3e50;
+      margin-bottom: 24px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      /* Имитация написанного от руки — немного наклон */
+      font-family: 'Georgia', serif;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+    }
+
+    .status {
+      text-align: center;
+      font-size: 18px;
+      color: #34495e;
+      min-height: 28px;
+      margin-bottom: 20px;
+      font-family: 'Georgia', serif;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      grid-template-rows: repeat(3, 120px);
+      gap: 0;
+      margin: 0 auto;
+      width: 360px;
+
+      /* Нарисованные линии как на бумаге */
+      border: none;
+    }
+
+    .cell {
+      width: 120px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.15s;
+
+      /* Линии сетки как карандашные */
+      border-right: 3px solid #7f8c8d;
+      border-bottom: 3px solid #7f8c8d;
+    }
+
+    .cell:nth-child(3n) { border-right: none; }
+    .cell:nth-child(n+7) { border-bottom: none; }
+
+    .cell:hover:not(.taken) {
+      background: rgba(52, 152, 219, 0.06);
+    }
+
+    /* Крестик */
+    .cell.x::before,
+    .cell.x::after {
+      content: '';
+      position: absolute;
+      width: 70px;
+      height: 5px;
+      background: #c0392b;
+      border-radius: 3px;
+      box-shadow: 1px 1px 0 rgba(0,0,0,0.15);
+    }
+    .cell.x::before { transform: rotate(45deg); }
+    .cell.x::after  { transform: rotate(-45deg); }
+
+    /* Нолик */
+    .cell.o::before {
+      content: '';
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 5px solid #2980b9;
+      box-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+    }
+
+    /* Победная подсветка */
+    .cell.win {
+      background: rgba(46, 204, 113, 0.15);
+    }
+    .cell.win.x::before,
+    .cell.win.x::after { background: #27ae60; }
+    .cell.win.o::before { border-color: #27ae60; }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    button {
+      padding: 10px 28px;
+      font-size: 15px;
+      border: 2px solid #7f8c8d;
+      border-radius: 3px;
+      background: #fefcf5;
+      color: #2c3e50;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: all 0.15s;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+    }
+
+    button:hover {
+      background: #eaf3fb;
+      border-color: #2980b9;
+      color: #2980b9;
+      transform: translateY(-1px);
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.12);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 1px 1px 0 rgba(0,0,0,0.1);
+    }
+
+    .score {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-bottom: 20px;
+      font-family: 'Georgia', serif;
+      font-size: 15px;
+      color: #555;
+    }
+
+    .score-item {
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .score-value {
+      font-size: 28px;
+      font-weight: bold;
+      line-height: 1;
+    }
+
+    .score-item.x-score .score-value { color: #c0392b; }
+    .score-item.o-score .score-value { color: #2980b9; }
+    .score-item.draw-score .score-value { color: #7f8c8d; }
+
+    .mode-label {
+      text-align: center;
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 14px;
+      font-family: 'Georgia', serif;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+  <!-- Отверстия для кольцевого блокнота -->
+  <div class="holes">
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+  </div>
+
+  <h1>Крестики-нолики</h1>
+
+  <div class="score">
+    <div class="score-item x-score">
+      <div class="score-label">Крестики</div>
+      <div class="score-value" id="score-x">0</div>
+    </div>
+    <div class="score-item draw-score">
+      <div class="score-label">Ничья</div>
+      <div class="score-value" id="score-draw">0</div>
+    </div>
+    <div class="score-item o-score">
+      <div class="score-label">Нолики</div>
+      <div class="score-value" id="score-o">0</div>
+    </div>
+  </div>
+
+  <div class="status" id="status">Ход: ✕</div>
+
+  <div class="board" id="board">
+    <div class="cell" data-i="0"></div>
+    <div class="cell" data-i="1"></div>
+    <div class="cell" data-i="2"></div>
+    <div class="cell" data-i="3"></div>
+    <div class="cell" data-i="4"></div>
+    <div class="cell" data-i="5"></div>
+    <div class="cell" data-i="6"></div>
+    <div class="cell" data-i="7"></div>
+    <div class="cell" data-i="8"></div>
+  </div>
+
+  <div class="controls">
+    <button id="restart">Новая игра</button>
+    <button id="toggle-mode">Против ИИ: Вкл</button>
+    <a href="about.html" style="padding:10px 28px;font-size:15px;border:2px solid #7f8c8d;border-radius:3px;background:#fefcf5;color:#2c3e50;text-decoration:none;font-family:'Georgia',serif;box-shadow:2px 2px 0 rgba(0,0,0,0.1);transition:all 0.15s;" onmouseover="this.style.borderColor='#2980b9';this.style.color='#2980b9';this.style.background='#eaf3fb'" onmouseout="this.style.borderColor='#7f8c8d';this.style.color='#2c3e50';this.style.background='#fefcf5'">О игре</a>
+  </div>
+
+  <div class="mode-label" id="mode-label">Режим: игрок vs ИИ</div>
+</div>
+
+<script>
+  const cells = document.querySelectorAll('.cell');
+  const statusEl = document.getElementById('status');
+  const restartBtn = document.getElementById('restart');
+  const toggleBtn = document.getElementById('toggle-mode');
+  const modeLabel = document.getElementById('mode-label');
+
+  const scoreX = document.getElementById('score-x');
+  const scoreO = document.getElementById('score-o');
+  const scoreDraw = document.getElementById('score-draw');
+
+  const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+  let board = Array(9).fill(null);
+  let current = 'x';
+  let gameOver = false;
+  let vsAI = true;
+  let scores = { x: 0, o: 0, draw: 0 };
+
+  function render() {
+    cells.forEach((cell, i) => {
+      cell.className = 'cell';
+      if (board[i]) {
+        cell.classList.add(board[i]);
+        cell.classList.add('taken');
+      }
+    });
+  }
+
+  function checkWinner() {
+    for (const [a,b,c] of WINS) {
+      if (board[a] && board[a] === board[b] && board[b] === board[c]) {
+        return { winner: board[a], line: [a,b,c] };
+      }
+    }
+    if (board.every(Boolean)) return { winner: 'draw' };
+    return null;
+  }
+
+  function highlightWin(line) {
+    line.forEach(i => cells[i].classList.add('win'));
+  }
+
+  function handleResult(result) {
+    gameOver = true;
+    if (result.winner === 'draw') {
+      statusEl.textContent = 'Ничья! 🤝';
+      scores.draw++;
+      scoreDraw.textContent = scores.draw;
+    } else {
+      const sym = result.winner === 'x' ? '✕' : '○';
+      statusEl.textContent = `Победили ${sym}! 🎉`;
+      highlightWin(result.line);
+      scores[result.winner]++;
+      scoreX.textContent = scores.x;
+      scoreO.textContent = scores.o;
+    }
+  }
+
+  function aiMove() {
+    // Minimax
+    const best = minimax(board, 'o');
+    board[best.index] = 'o';
+    render();
+    const result = checkWinner();
+    if (result) { handleResult(result); return; }
+    current = 'x';
+    statusEl.textContent = 'Ход: ✕';
+  }
+
+  function minimax(b, player) {
+    const result = checkWinnerBoard(b);
+    if (result === 'o') return { score: 10 };
+    if (result === 'x') return { score: -10 };
+    if (b.every(Boolean)) return { score: 0 };
+
+    const moves = [];
+    b.forEach((v, i) => {
+      if (!v) {
+        const nb = [...b];
+        nb[i] = player;
+        const s = minimax(nb, player === 'o' ? 'x' : 'o').score;
+        moves.push({ index: i, score: s });
+      }
+    });
+
+    const best = player === 'o'
+      ? moves.reduce((a, m) => m.score > a.score ? m : a)
+      : moves.reduce((a, m) => m.score < a.score ? m : a);
+    return best;
+  }
+
+  function checkWinnerBoard(b) {
+    for (const [a,c,d] of WINS) {
+      if (b[a] && b[a] === b[c] && b[c] === b[d]) return b[a];
+    }
+    return null;
+  }
+
+  cells.forEach(cell => {
+    cell.addEventListener('click', () => {
+      const i = +cell.dataset.i;
+      if (gameOver || board[i]) return;
+      if (vsAI && current === 'o') return;
+
+      board[i] = current;
+      render();
+
+      const result = checkWinner();
+      if (result) { handleResult(result); return; }
+
+      if (vsAI) {
+        current = 'o';
+        statusEl.textContent = 'Ход ИИ...';
+        setTimeout(aiMove, 300);
+      } else {
+        current = current === 'x' ? 'o' : 'x';
+        statusEl.textContent = `Ход: ${current === 'x' ? '✕' : '○'}`;
+      }
+    });
+  });
+
+  restartBtn.addEventListener('click', () => {
+    board = Array(9).fill(null);
+    current = 'x';
+    gameOver = false;
+    render();
+    statusEl.textContent = 'Ход: ✕';
+  });
+
+  toggleBtn.addEventListener('click', () => {
+    vsAI = !vsAI;
+    toggleBtn.textContent = `Против ИИ: ${vsAI ? 'Вкл' : 'Выкл'}`;
+    modeLabel.textContent = `Режим: ${vsAI ? 'игрок vs ИИ' : 'два игрока'}`;
+    board = Array(9).fill(null);
+    current = 'x';
+    gameOver = false;
+    render();
+    statusEl.textContent = 'Ход: ✕';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>О игре — Крестики-нолики</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+
+      background-color: #f5f0e8;
+      background-image:
+        linear-gradient(to right, transparent 59px, #f4a9a8 59px, #f4a9a8 61px, transparent 61px),
+        linear-gradient(to bottom, transparent 31px, #b8d4f0 31px, #b8d4f0 32px, transparent 32px);
+      background-size: 100% 32px;
+    }
+
+    .page {
+      position: relative;
+      width: 560px;
+      padding: 40px 40px 50px 80px;
+      background-color: #fefcf5;
+      border-radius: 4px;
+      box-shadow:
+        2px 2px 8px rgba(0,0,0,0.15),
+        -1px 0 4px rgba(0,0,0,0.05);
+
+      background-image:
+        linear-gradient(to right, transparent 59px, #f4a9a8 59px, #f4a9a8 61px, transparent 61px),
+        linear-gradient(to bottom, transparent 31px, #b8d4f0 31px, #b8d4f0 32px, transparent 32px);
+      background-size: 100% 32px;
+    }
+
+    .holes {
+      position: absolute;
+      top: 0;
+      left: 20px;
+      width: 20px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hole {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f5f0e8;
+      border: 1px solid #d0c8b8;
+      box-shadow: inset 1px 1px 3px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 26px;
+      color: #2c3e50;
+      margin-bottom: 28px;
+      font-family: 'Georgia', serif;
+    }
+
+    .section {
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      font-size: 16px;
+      color: #c0392b;
+      font-family: 'Georgia', serif;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed #d0c8b8;
+      padding-bottom: 4px;
+    }
+
+    p, li {
+      font-size: 14px;
+      color: #34495e;
+      font-family: 'Georgia', serif;
+      line-height: 2;
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 2px;
+    }
+
+    .symbol-x { color: #c0392b; font-weight: bold; }
+    .symbol-o { color: #2980b9; font-weight: bold; }
+
+    .back-link {
+      display: inline-block;
+      margin-top: 28px;
+      padding: 10px 28px;
+      font-size: 15px;
+      border: 2px solid #7f8c8d;
+      border-radius: 3px;
+      background: #fefcf5;
+      color: #2c3e50;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      text-decoration: none;
+      transition: all 0.15s;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.1);
+    }
+
+    .back-link:hover {
+      background: #eaf3fb;
+      border-color: #2980b9;
+      color: #2980b9;
+      transform: translateY(-1px);
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.12);
+    }
+
+    .center { text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="page">
+  <div class="holes">
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+    <div class="hole"></div>
+  </div>
+
+  <h1>О игре</h1>
+
+  <div class="section">
+    <h2>Что это?</h2>
+    <p>Крестики-нолики — классическая игра для двух игроков на поле 3×3.
+    Цель — первым выстроить три своих символа в ряд: по горизонтали, вертикали или диагонали.</p>
+  </div>
+
+  <div class="section">
+    <h2>Правила</h2>
+    <ul>
+      <li>Игроки ходят по очереди.</li>
+      <li><span class="symbol-x">✕</span> всегда ходит первым.</li>
+      <li>Нужно занять три клетки подряд — и победа ваша.</li>
+      <li>Если все клетки заняты без победителя — ничья.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Режимы игры</h2>
+    <ul>
+      <li><b>Игрок vs ИИ</b> — сыграйте против компьютера на основе алгоритма Minimax. ИИ играет оптимально и не проигрывает.</li>
+      <li><b>Два игрока</b> — играйте вдвоём за одним устройством.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Счёт</h2>
+    <p>Счёт накапливается за всю сессию. Побеждённый символ получает очко.
+    При ничьей очко идёт в колонку «Ничья». Счёт сбрасывается только при перезагрузке страницы.</p>
+  </div>
+
+  <div class="section">
+    <h2>Об алгоритме ИИ</h2>
+    <p>Компьютер использует алгоритм <b>Minimax</b> — он перебирает все возможные ходы
+    и выбирает оптимальный. Победить ИИ невозможно: максимум — ничья.</p>
+  </div>
+
+  <div class="center">
+    <a class="back-link" href="tictactoe.html">← Играть</a>
+  </div>
+</div>
+
+</body>
+</html>
